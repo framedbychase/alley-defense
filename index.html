@@ -2,9 +2,52 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="mobile-web-app-capable" content="yes">
 		<title>Da House of Payne Alley Defense</title>
 		<style>
+/* ROUND 4 (Dec 10, 2026 — Dlow, first iPhone play): the game is LANDSCAPE
+   (1280x720). On a phone held upright the game renders sideways in a
+   strip and nothing is tappable — so the page says so, loudly, and asks
+   the player to turn the phone. The overlay is a plain DOM element so it
+   works before the engine even loads and reacts instantly to rotation. */
+#rotate-overlay {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 9999;
+	background: #08080a;
+	color: #fff;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	text-align: center;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	padding: 2rem;
+	box-sizing: border-box;
+}
+#rotate-overlay .rotate-glyph {
+	font-size: 4.5rem;
+	line-height: 1;
+	margin-bottom: 1rem;
+}
+#rotate-overlay h1 {
+	color: #e0231c;
+	font-size: 1.6rem;
+	margin: 0 0 0.5rem 0;
+	letter-spacing: 0.05em;
+}
+#rotate-overlay p {
+	color: #e8c832;
+	font-size: 1.1rem;
+	margin: 0.25rem 0;
+	line-height: 1.4;
+}
+#rotate-overlay .rotate-sub {
+	color: #aaa;
+	font-size: 0.9rem;
+}
 html, body, #canvas {
 	margin: 0;
 	padding: 0;
@@ -109,9 +152,58 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
+		<div id="rotate-overlay">
+			<div class="rotate-glyph">🔄📱</div>
+			<h1>TURN YOUR PHONE SIDEWAYS</h1>
+			<p>Da House of Payne plays in LANDSCAPE.</p>
+			<p>Turn your phone on its side to play.</p>
+			<p class="rotate-sub">If it stays upright, check that rotation lock is OFF.</p>
+		</div>
+
+		<script>
+/* ROUND 4 (Dec 10, 2026 — Dlow, first iPhone play): landscape + fullscreen.
+   The game is 1280x720 landscape. When the viewport is portrait (phone
+   held upright, or rotation lock on) the game would render sideways in a
+   strip — instead show the rotate overlay. When landscape, hide it so the
+   game fills the screen. On the first tap, try fullscreen + landscape
+   orientation lock (works on Android; iOS Safari ignores the lock, which
+   is fine — the overlay still tells the player to rotate). */
+(function () {
+	var overlay = document.getElementById('rotate-overlay');
+	function updateRotateOverlay() {
+		var portrait = window.innerHeight > window.innerWidth;
+		overlay.style.display = portrait ? 'flex' : 'none';
+	}
+	window.addEventListener('resize', updateRotateOverlay);
+	window.addEventListener('orientationchange', updateRotateOverlay);
+	updateRotateOverlay();
+	var triedFullscreen = false;
+	function tryFullscreen() {
+		if (triedFullscreen) {
+			return;
+		}
+		triedFullscreen = true;
+		try {
+			var el = document.documentElement;
+			if (el.requestFullscreen) {
+				el.requestFullscreen().catch(function () {});
+			} else if (el.webkitRequestFullscreen) {
+				el.webkitRequestFullscreen();
+			}
+		} catch (e) {}
+		try {
+			if (screen.orientation && screen.orientation.lock) {
+				screen.orientation.lock('landscape').catch(function () {});
+			}
+		} catch (e) {}
+	}
+	document.addEventListener('touchstart', tryFullscreen, { once: true, passive: true });
+	document.addEventListener('click', tryFullscreen, { once: true });
+}());
+		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":35860284,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":35866524,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
