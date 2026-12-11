@@ -201,9 +201,144 @@ body {
 	document.addEventListener('click', tryFullscreen, { once: true });
 }());
 		</script>
+
+		<!-- ROUND 6 ONLINE (item 7): Firebase bridge for online versus.
+		     Same project + compat SDK version as the base game. GDScript
+		     talks to window.ADOnline via JavaScriptBridge and polls its
+		     message queue; if the SDK fails to load, ADOnline.ready stays
+		     false and the game falls back to the RTDB REST API. -->
+		<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+		<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+		<script>
+(function () {
+	var queue = [];
+	var listeners = {};
+	var db = null;
+	var offset = 0;
+	var api = { ready: false };
+	try {
+		firebase.initializeApp({
+			apiKey: "AIzaSyA3_msl_H02uhUH0Hvkk1cmTBBriVWQaps",
+			authDomain: "alley-fights-title-chase.firebaseapp.com",
+			databaseURL: "https://alley-fights-title-chase-default-rtdb.firebaseio.com",
+			projectId: "alley-fights-title-chase",
+			storageBucket: "alley-fights-title-chase.firebasestorage.app",
+			messagingSenderId: "161953679048",
+			appId: "1:161953679048:web:dc4dc1cef2c2683b1b87fd"
+		});
+		db = firebase.database();
+		api.ready = true;
+		db.ref('.info/serverTimeOffset').on('value', function (s) {
+			offset = s.val() || 0;
+		});
+		db.ref('.info/connected').on('value', function (s) {
+			queue.push({ t: 'conn', connected: !!s.val() });
+		});
+	} catch (e) {
+		api.ready = false;
+	}
+	function parse(json) {
+		try { return JSON.parse(json); } catch (e) { return null; }
+	}
+	function fixServerTs(obj) {
+		if (obj && typeof obj === 'object') {
+			for (var k in obj) {
+				if (obj[k] === '__SERVER_TS__') {
+					obj[k] = firebase.database.ServerValue.TIMESTAMP;
+				} else { fixServerTs(obj[k]); }
+			}
+		}
+		return obj;
+	}
+	api.poll = function () {
+		if (!queue.length) { return '[]'; }
+		var out = JSON.stringify(queue);
+		queue = [];
+		return out;
+	};
+	api.serverOffset = function () { return String(offset); };
+	api.set = function (path, json) {
+		if (!db) { return; }
+		db.ref(path).set(parse(json)).catch(function () {
+			queue.push({ t: 'error', op: 'set', path: path });
+		});
+	};
+	api.update = function (path, json) {
+		if (!db) { return; }
+		db.ref(path).update(fixServerTs(parse(json))).catch(function () {
+			queue.push({ t: 'error', op: 'update', path: path });
+		});
+	};
+	api.remove = function (path) {
+		if (!db) { return; }
+		db.ref(path).remove().catch(function () {});
+	};
+	api.once = function (path, id) {
+		if (!db) { queue.push({ t: 'once', id: id, ok: false, data: null }); return; }
+		db.ref(path).once('value').then(function (s) {
+			queue.push({ t: 'once', id: id, ok: true, data: s.val() });
+		}).catch(function () {
+			queue.push({ t: 'once', id: id, ok: false, data: null });
+		});
+	};
+	api.listen = function (path) {
+		if (!db || listeners[path]) { return; }
+		var ref = db.ref(path);
+		var cb = function (s) {
+			queue.push({ t: 'room', data: s.val() || {} });
+		};
+		ref.on('value', cb);
+		listeners[path] = { ref: ref, cb: cb };
+	};
+	api.unlisten = function (path) {
+		var l = listeners[path];
+		if (l) { l.ref.off('value', l.cb); delete listeners[path]; }
+	};
+	api.onDisconnectUpdate = function (path, json) {
+		if (!db) { return; }
+		try { db.ref(path).onDisconnect().update(fixServerTs(parse(json))); }
+		catch (e) {}
+	};
+	api.cancelOnDisconnect = function (path) {
+		if (!db) { return; }
+		try { db.ref(path).onDisconnect().cancel(); } catch (e) {}
+	};
+	api.queryParam = function (name) {
+		try {
+			return new URLSearchParams(window.location.search).get(name) || '';
+		} catch (e) { return ''; }
+	};
+	api.inviteUrl = function (code) {
+		return window.location.origin + window.location.pathname +
+			'?advs=' + encodeURIComponent(code);
+	};
+	api.shareOrCopy = function (url, text) {
+		try {
+			if (navigator.share) {
+				navigator.share({ title: 'Alley Defense Versus', text: text, url: url })
+					.catch(function () {});
+				return;
+			}
+		} catch (e) {}
+		try {
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(text + ' ' + url);
+			}
+		} catch (e) {}
+	};
+	api.store = function (key, value) {
+		try { window.localStorage.setItem(key, value); } catch (e) {}
+	};
+	api.load = function (key) {
+		try { return window.localStorage.getItem(key) || ''; }
+		catch (e) { return ''; }
+	};
+	window.ADOnline = api;
+}());
+		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":35872444,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36025756,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
