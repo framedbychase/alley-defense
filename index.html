@@ -333,12 +333,19 @@ body {
 		try { return window.localStorage.getItem(key) || ''; }
 		catch (e) { return ''; }
 	};
+	/* Belt-and-braces (Dec 25, 2026): older GDScript builds dispatch via
+	   api.call(method, ...), which Godot resolves as a JS method named
+	   "call" — provide it so any cached/older build still works. */
+	api.call = function (method) {
+		var args = Array.prototype.slice.call(arguments, 1);
+		if (typeof api[method] === 'function') { return api[method].apply(api, args); }
+	};
 	window.ADOnline = api;
 }());
 		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":34733456,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":34734336,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
